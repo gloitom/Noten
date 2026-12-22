@@ -1,0 +1,3 @@
+verovio>=4
+cairosvg>=2
+pypdf>=4

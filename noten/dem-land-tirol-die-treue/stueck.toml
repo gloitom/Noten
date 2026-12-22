@@ -1,0 +1,18 @@
+[stueck]
+titel = "Dem Land Tirol die Treue"
+untertitel = "Marsch"
+komponist = "Florian Pedarnig"
+text = "Sepp Pedarnig"
+hinweis = "Entstanden Mitte der 1950er-Jahre; © 1985 EDiT. Faksimile/Transkription nur für den privaten Gebrauch."
+
+# Stimme(n) zum Bauen. id = part-id in quelle.musicxml
+[[stimmen]]
+id = "P1"
+name = "Flügelhorn / Trompete in B"
+datei = "tpt-flgh"
+
+# Weitere Stimmen der Quelle, bei Bedarf aktivierbar:
+# [[stimmen]]
+# id = "P2"
+# name = "2. Trompete in B"
+# datei = "tpt2"
