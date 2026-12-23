@@ -34,8 +34,9 @@ Ohne `.venv` nicht bauen: Abhängigkeiten stehen in `requirements.txt`
 ## Pipeline (scripts/build.py)
 
 1. `extrahiere_stimme` — Einzel-Stimm-MusicXML: part-list auf eine Stimme
-   reduziert, `part-name` überschreibt den Anzeigenamen, `part-abbreviation`
-   und Songtext-Silben (`note/lyric`) entfallen.
+   reduziert; `part-name`, `part-abbreviation`, work-/movement-title und
+   Songtext-Silben (`note/lyric`) entfallen — keine Überschrift und kein
+   Instrumententext im Notentext (das Deckblatt trägt die Titel).
 2. `renderiere_seiten` — Verovio; Seitenmaß in **0.1 mm** (`pageWidth` 2100,
    `pageHeight` 1480), Ränder 2/2/5.5/4.5 mm (volle Blatbreite),
    `scale: 90`, `spacingSystem: 2` (engerer Abstand zwischen den

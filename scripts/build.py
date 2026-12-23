@@ -2,7 +2,7 @@
 """Baut Marschbuch-Noten (PDF + PNG, A5 quer) aus MusicXML-Quellen.
 
 Aufruf:
-    python scripts/build.py [--format a5-quer|a4-hoch|a4-quer] [--dpi 200] [slug ...]
+    python scripts/build.py [--format a5-quer|a4-hoch|a4-quer|160x148] [--dpi 200] [slug ...]
 
 Ohne slug werden alle Stücke unter noten/ gebaut. Pro Stimme entsteht
 einerseits ein reiner Stimm-PDF-Output, andererseits ein Booklet mit
@@ -35,6 +35,7 @@ FORMATE = {
     "a5-quer": (210.0, 148.0),  # Marschbuchformat
     "a4-hoch": (210.0, 297.0),
     "a4-quer": (297.0, 210.0),
+    "160x148": (160.0, 148.0),  # schmales Notenblatt
 }
 
 
@@ -43,13 +44,14 @@ def lade_stueck(stueck_dir: Path) -> dict:
         return tomllib.load(fh)
 
 
-def extrahiere_stimme(quelle: Path, stimme_id: str, titel: str, stimmen_name: str, ziel: Path) -> None:
-    """Schreibt eine Einzel-Stimm-MusicXML-Datei (part-list nur mit dieser Stimme)."""
+def extrahiere_stimme(quelle: Path, stimme_id: str, ziel: Path) -> None:
+    """Schreibt eine Einzel-Stimm-MusicXML-Datei (part-list nur mit dieser Stimme).
+
+    Ohne Überschrift und ohne Instrumententext im Notentext: work-/
+    movement-title und part-name entfallen; das Deckblatt trägt die Titel.
+    """
     src = ET.parse(quelle).getroot()
     out = ET.Element("score-partwise", {"version": src.get("version", "3.1")})
-    work = ET.SubElement(out, "work")
-    ET.SubElement(work, "work-title").text = titel
-    ET.SubElement(out, "movement-title").text = f"{titel} — {stimmen_name}"
     ident = ET.SubElement(out, "identification")
     enc = ET.SubElement(ident, "encoding")
     ET.SubElement(enc, "software").text = "Noten/scripts/build.py"
@@ -57,11 +59,11 @@ def extrahiere_stimme(quelle: Path, stimme_id: str, titel: str, stimmen_name: st
     part_list = ET.SubElement(out, "part-list")
     for sp in src.find("part-list").findall("score-part"):
         if sp.get("id") == stimme_id:
-            # eigener Stimm-Name für den Notentext, Abkürzung entfällt
-            sp.find("part-name").text = stimmen_name
-            abbr = sp.find("part-abbreviation")
-            if abbr is not None:
-                sp.remove(abbr)
+            # kein Instrumententext im Notentext: Name und Abkürzung entfallen
+            for tag in ("part-name", "part-abbreviation"):
+                el = sp.find(tag)
+                if el is not None:
+                    sp.remove(el)
             part_list.append(sp)
             break
     else:
@@ -194,7 +196,7 @@ def baue_stueck(stueck_dir: Path, format_name: str, dpi: int) -> list[Path]:
         name = stimme["name"]
         datei = stimme.get("datei", stimme["id"])
         single = tmp_dir / f"{datei}.musicxml"
-        extrahiere_stimme(stueck_dir / "quelle.musicxml", stimme["id"], s["titel"], name, single)
+        extrahiere_stimme(stueck_dir / "quelle.musicxml", stimme["id"], single)
         seiten = renderiere_seiten(single, format_name)
         single.unlink()
         part_pdf = out_dir / f"{datei}{suffix}.pdf"
