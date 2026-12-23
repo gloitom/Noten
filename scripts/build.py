@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Baut Marschbuch-Noten (PDF, A5 quer) aus MusicXML-Quellen.
+"""Baut Marschbuch-Noten (PDF + PNG, A5 quer) aus MusicXML-Quellen.
 
 Aufruf:
-    python scripts/build.py [--format a5-quer|a4-hoch|a4-quer] [slug ...]
+    python scripts/build.py [--format a5-quer|a4-hoch|a4-quer] [--dpi 200] [slug ...]
 
 Ohne slug werden alle Stücke unter noten/ gebaut. Pro Stimme entsteht
 einerseits ein reiner Stimm-PDF-Output, andererseits ein Booklet mit
-Deckblatt (Drucksorte Marschbuchformat).
+Deckblatt (Drucksorte Marschbuchformat). Zusätzlich werden die Notenseiten
+jeder Stimme als PNG nach build/<slug>/png/ geschrieben.
 """
 
 from __future__ import annotations
@@ -113,6 +114,26 @@ def svg_seiten_zu_pdf(seiten: list[str], pdf: Path, format_name: str) -> None:
         writer.write(fh)
 
 
+def svg_seiten_zu_png(seiten: list[str], ziel_dir: Path, prefix: str, format_name: str, dpi: int) -> list[Path]:
+    """Rasterisiert die Seiten-SVGs als PNG (eine Datei pro Seite)."""
+    breite, hoehe = FORMATE[format_name]
+    # cairosvg rechnet in CSS-Pixel; dpi = Pixel pro Zoll (25,4 mm)
+    breite_px = breite / 25.4 * dpi
+    hoehe_px = hoehe / 25.4 * dpi
+    ziel_dir.mkdir(parents=True, exist_ok=True)
+    erstellt: list[Path] = []
+    for nr, svg in enumerate(seiten, start=1):
+        png = ziel_dir / f"{prefix}-seite-{nr:02d}.png"
+        cairosvg.svg2png(
+            bytestring=svg.encode("utf-8"),
+            output_width=breite_px,
+            output_height=hoehe_px,
+            write_to=str(png),
+        )
+        erstellt.append(png)
+    return erstellt
+
+
 def deckblatt_svg(stueck: dict, stimmen_name: str, format_name: str) -> str:
     breite, hoehe = FORMATE[format_name]
     s = stueck["stueck"]
@@ -152,7 +173,7 @@ def heft_bauen(teile: list[Path], ziel: Path) -> None:
         writer.write(fh)
 
 
-def baue_stueck(stueck_dir: Path, format_name: str) -> list[Path]:
+def baue_stueck(stueck_dir: Path, format_name: str, dpi: int) -> list[Path]:
     stueck = lade_stueck(stueck_dir)
     slug = stueck_dir.name
     s = stueck["stueck"]
@@ -171,6 +192,8 @@ def baue_stueck(stueck_dir: Path, format_name: str) -> list[Path]:
         part_pdf = out_dir / f"{datei}.pdf"
         svg_seiten_zu_pdf(seiten, part_pdf, format_name)
         erstellt.append(part_pdf)
+        seiten_png = svg_seiten_zu_png(seiten, out_dir / "png", datei, format_name, dpi)
+        erstellt.extend(seiten_png)
         cover_svg = deckblatt_svg(stueck, name, format_name)
         cover_pdf = tmp_dir / f"{datei}-deckblatt.pdf"
         svg_seiten_zu_pdf([cover_svg], cover_pdf, format_name)
@@ -188,6 +211,7 @@ def baue_stueck(stueck_dir: Path, format_name: str) -> list[Path]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--format", default="a5-quer", choices=sorted(FORMATE))
+    parser.add_argument("--dpi", type=int, default=200, help="Auflösung der PNG-Ausgabe in dpi (Standard: 200)")
     parser.add_argument("slug", nargs="*", help="nur diese Stücke bauen (Standard: alle)")
     args = parser.parse_args()
 
@@ -201,7 +225,7 @@ def main() -> int:
         parser.error("keine Stücke gefunden")
 
     for stueck_dir in stuecke:
-        for pdf in baue_stueck(stueck_dir, args.format):
+        for pdf in baue_stueck(stueck_dir, args.format, args.dpi):
             print(f"erbaut: {pdf.relative_to(REPO)}")
     return 0
 

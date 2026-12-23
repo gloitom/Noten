@@ -40,6 +40,9 @@ Ohne `.venv` nicht bauen: Abhängigkeiten stehen in `requirements.txt`
    CSS-Pixel** (mm / 25.4 * 96), keine Einheiten-Strings; Seiten werden mit
    pypdf zusammengeführt.
 4. `heft_bauen` — Deckblatt (`deckblatt_svg`) vor die Stimm-Seiten.
+5. `svg_seiten_zu_png` — dieselben Seiten-SVGs zusätzlich als PNG nach
+   `build/<slug>/png/` (`<datei>-seite-NN.png`, eine Datei pro Seite;
+   Auflösung via `--dpi`, Standard 200).
 
 ## Verifizieren (nach jeder Änderung an Quelle oder build.py)
 
