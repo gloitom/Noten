@@ -35,8 +35,11 @@ Ohne `.venv` nicht bauen: Abhängigkeiten stehen in `requirements.txt`
    und Songtext-Silben (`note/lyric`) entfallen.
 2. `renderiere_seiten` — Verovio; Seitenmaß in **0.1 mm** (`pageWidth` 2100,
    `pageHeight` 1480), Ränder 6/6/5.5/4.5 mm, `scale: 90` (kompakt),
+   `spacingSystem: 2` (engerer Abstand zwischen den Notenzeilen),
    `svgTextAsPaths: True` (Leipzig-Schrift fehlt auf Zielsystemen),
-   `footer: "none"`.
+   `footer: "none"`. Standardmäßig werden alle Seiten mit
+   `komposit_eine_seite` verkleinert auf **ein** Blatt gesetzt
+   (Übersichts-Notenblatt); `--mehrere-seiten` liefert die Seiten einzeln.
 3. `svg_seiten_zu_pdf` — CairoSVG; `output_width/height` **numerisch in
    CSS-Pixel** (mm / 25.4 * 96), keine Einheiten-Strings; Seiten werden mit
    pypdf zusammengeführt.
@@ -66,6 +69,9 @@ Ohne `.venv` nicht bauen: Abhängigkeiten stehen in `requirements.txt`
 - `tomllib`: `[[stimmen]]` landet als Schlüssel `"stimmen"` im Dict.
 - MuseScore.com-Downloads und ScoreFlip-API nur mit Browser-Session bzw.
   `api.scoreflip.roovemusic.com` (nicht `scoreflip.…`) funktionieren.
+- Verovio ≥ 6.5: `scale` verändert nur die Zeichenfläche, nicht das Layout —
+  die Seitenzahl bleibt gleich; fürs Ein-Blatt-Layout gibt es
+  `komposit_eine_seite` (SVG-Komposition), nicht die Verovio-Optionen.
 
 ## Neues Stück
 
