@@ -11,8 +11,10 @@ id = "P1"
 name = "Flügelhorn / Trompete in B"
 datei = "tpt-flgh"
 
-# Weitere Stimmen der Quelle, bei Bedarf aktivierbar:
-# [[stimmen]]
-# id = "P2"
-# name = "2. Trompete in B"
-# datei = "tpt2"
+[[stimmen]]
+id = "P2"
+name = "Flügelhorn"
+datei = "flgh"
+
+# Quelle bietet außerdem P3 (B♭ Klarinette) und P4 (B♭ Tuba);
+# bei Bedarf als eigene [[stimmen]]-Einträge aktivierbar.
