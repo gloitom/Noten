@@ -25,6 +25,9 @@ Ohne `.venv` nicht bauen: Abhängigkeiten stehen in `requirements.txt`
   komponist, text, hinweis optional) und `[[stimmen]]` (id = part-id der
   Quelle, name = Anzeige im Notentext/Deckblatt, datei = Ausgabebasismname).
 - `scripts/build.py` — einzige Pipeline; keine parallelen Build-Skripte.
+- Formate via `--format`: das Defaultformat `a5-quer` schreibt auf die
+  historischen Pfade; weitere Formate (z. B. `a4-quer`) nutzen dieselben
+  Namen mit Suffix `-<format>` daneben.
 - `.venv/` ist generiert und läuft über `.gitignore`; die Artefakte unter
   `build/` (PDF/PNG) sind Teil des Repos und werden mit committen.
 

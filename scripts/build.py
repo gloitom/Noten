@@ -183,6 +183,9 @@ def baue_stueck(stueck_dir: Path, format_name: str, dpi: int) -> list[Path]:
     slug = stueck_dir.name
     s = stueck["stueck"]
     out_dir = BUILD / slug
+    # Defaultformat bleibt auf den historischen Pfaden; weitere Formate
+    # schreiben mit Suffix daneben
+    suffix = "" if format_name == "a5-quer" else f"-{format_name}"
     erstellt: list[Path] = []
     tmp_dir = out_dir / "tmp"
     tmp_dir.mkdir(parents=True, exist_ok=True)
@@ -194,20 +197,20 @@ def baue_stueck(stueck_dir: Path, format_name: str, dpi: int) -> list[Path]:
         extrahiere_stimme(stueck_dir / "quelle.musicxml", stimme["id"], s["titel"], name, single)
         seiten = renderiere_seiten(single, format_name)
         single.unlink()
-        part_pdf = out_dir / f"{datei}.pdf"
+        part_pdf = out_dir / f"{datei}{suffix}.pdf"
         svg_seiten_zu_pdf(seiten, part_pdf, format_name)
         erstellt.append(part_pdf)
-        seiten_png = svg_seiten_zu_png(seiten, out_dir / "png", datei, format_name, dpi)
+        seiten_png = svg_seiten_zu_png(seiten, out_dir / "png", f"{datei}{suffix}", format_name, dpi)
         erstellt.extend(seiten_png)
         cover_svg = deckblatt_svg(stueck, name, format_name)
         cover_pdf = tmp_dir / f"{datei}-deckblatt.pdf"
         svg_seiten_zu_pdf([cover_svg], cover_pdf, format_name)
-        booklet = out_dir / f"marschbuch-{slug}-{datei}.pdf"
+        booklet = out_dir / f"marschbuch-{slug}-{datei}{suffix}.pdf"
         heft_bauen([cover_pdf, part_pdf], booklet)
         erstellt.append(booklet)
         booklet_teile.append(part_pdf)
     if len(booklet_teile) > 1:
-        sammlung = out_dir / f"marschbuch-{slug}-alle-stimmen.pdf"
+        sammlung = out_dir / f"marschbuch-{slug}-alle-stimmen{suffix}.pdf"
         heft_bauen(booklet_teile, sammlung)
         erstellt.append(sammlung)
     return erstellt
