@@ -2,22 +2,20 @@
 """Baut Marschbuch-Noten (PDF + PNG, A5 quer) aus MusicXML-Quellen.
 
 Aufruf:
-    python scripts/build.py [--format a5-quer|a4-hoch|a4-quer] [--dpi 200] [--mehrere-seiten] [slug ...]
+    python scripts/build.py [--format a5-quer|a4-hoch|a4-quer] [--dpi 200] [slug ...]
 
 Ohne slug werden alle Stücke unter noten/ gebaut. Pro Stimme entsteht
 einerseits ein reiner Stimm-PDF-Output, andererseits ein Booklet mit
 Deckblatt (Drucksorte Marschbuchformat). Zusätzlich werden die Notenseiten
-jeder Stimme als PNG nach build/<slug>/png/ geschrieben. Standardmäßig
-werden alle Seiten verkleinert auf ein Blatt gesetzt (Notenblatt-Übersicht);
---mehrere-seiten liefert die Seiten einzeln.
+jeder Stimme als PNG nach build/<slug>/png/ geschrieben. Der Satz ist
+verdichtet (spacingLinear/spacingNonLinear, volle Blatbreite), damit die
+Notenzeilen so viele Takte wie nötig auf einer Zeile tragen.
 """
 
 from __future__ import annotations
 
 import argparse
 import io
-import math
-import re
 import sys
 import tomllib
 import xml.etree.ElementTree as ET
@@ -80,74 +78,29 @@ def extrahiere_stimme(quelle: Path, stimme_id: str, titel: str, stimmen_name: st
     ziel.write_bytes(ET.tostring(out, encoding="utf-8", xml_declaration=True))
 
 
-def komposit_eine_seite(seiten: list[str], format_name: str) -> str:
-    """Setzt alle Seiten verkleinert auf ein Blatt (Übersichts-Notenblatt).
-
-    Verovio 6.5 bringt kein Ein-Seiten-Layout (scale wirkt nur auf die
-    Zeichenfläche); daher werden die Seiten-SVGs als verschachtelte
-    <svg>-Elemente mit eigenem viewBox auf ein gemeinsames Blatt gesetzt.
-    """
-    breite, hoehe = FORMATE[format_name]
-    w0, h0 = breite * 10, hoehe * 10  # Blattmaß in Verovio-Einheiten (0.1 mm)
-    m = re.search(r'width="(\d+)px"\s+height="(\d+)px"', seiten[0])
-    if not m:
-        raise SystemExit(f"Seitenmaß nicht in der ersten Seite gefunden: {m}")
-    w, h = int(m.group(1)), int(m.group(2))
-    n = len(seiten)
-    spalten = math.ceil(math.sqrt(n))
-    zeilen = math.ceil(n / spalten)
-    faktor = min(1 / spalten, 1 / zeilen)
-    pw, ph = w * faktor, h * faktor
-    # Raster mittig auf dem Blatt platzieren
-    off_x = (w0 - spalten * pw) / 2
-    off_y = (h0 - zeilen * ph) / 2
-    teile = []
-    for i, svg in enumerate(seiten):
-        spalte, zeile = i % spalten, i // spalten
-        x = off_x + spalte * pw
-        y = off_y + zeile * ph
-        kopf = re.sub(
-            r'<svg\s+width="[^"]*"\s+height="[^"]*"',
-            f'<svg x="{x:g}" y="{y:g}" width="{pw:g}" height="{ph:g}" '
-            f'viewBox="0 0 {w} {h}"',
-            svg,
-            count=1,
-        )
-        teile.append(kopf)
-    return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{breite}mm" height="{hoehe}mm" '
-        f'viewBox="0 0 {w0:g} {h0:g}">'
-        f'<rect x="0" y="0" width="{w0:g}" height="{h0:g}" fill="white"/>'
-        + "".join(teile)
-        + "</svg>"
-    )
-
-
-def renderiere_seiten(musicxml: Path, format_name: str, eine_seite: bool = True) -> list[str]:
-    """Ein SVG pro Seite (Verovio rechnet in 0.1 mm); mit eine_seite
-    alle Seiten verkleinert auf einem Blatt."""
+def renderiere_seiten(musicxml: Path, format_name: str) -> list[str]:
+    """Ein SVG pro Seite (Verovio rechnet in 0.1 mm)."""
     breite, hoehe = FORMATE[format_name]
     tk = verovio.toolkit()
     tk.setOptions(
         {
             "pageWidth": int(breite * 10),
             "pageHeight": int(hoehe * 10),
-            "pageMarginLeft": 60,
-            "pageMarginRight": 60,
+            "pageMarginLeft": 20,  # volle Blatbreite für die Notenzeilen
+            "pageMarginRight": 20,
             "pageMarginTop": 55,
             "pageMarginBottom": 45,
             "scale": 90,  # kompaktere Notengröße fürs Marschbuch
             "spacingSystem": 2,  # engerer Abstand zwischen den Notenzeilen
+            "spacingLinear": 0.05,  # verdichteter Satz: volle Zeile, mehr Takte
+            "spacingNonLinear": 0.3,
             "adjustPageHeight": False,
             "svgTextAsPaths": True,  # Leipzig-Schrift ist nicht auf jedem System installiert
             "footer": "none",
         }
     )
     tk.loadData(musicxml.read_text(encoding="utf-8"))
-    seiten = [tk.renderToSVG(seite) for seite in range(1, tk.getPageCount() + 1)]
-    if eine_seite and len(seiten) > 1:
-        return [komposit_eine_seite(seiten, format_name)]
-    return seiten
+    return [tk.renderToSVG(seite) for seite in range(1, tk.getPageCount() + 1)]
 
 
 def svg_seiten_zu_pdf(seiten: list[str], pdf: Path, format_name: str) -> None:
@@ -225,7 +178,7 @@ def heft_bauen(teile: list[Path], ziel: Path) -> None:
         writer.write(fh)
 
 
-def baue_stueck(stueck_dir: Path, format_name: str, dpi: int, mehrere_seiten: bool = False) -> list[Path]:
+def baue_stueck(stueck_dir: Path, format_name: str, dpi: int) -> list[Path]:
     stueck = lade_stueck(stueck_dir)
     slug = stueck_dir.name
     s = stueck["stueck"]
@@ -239,7 +192,7 @@ def baue_stueck(stueck_dir: Path, format_name: str, dpi: int, mehrere_seiten: bo
         datei = stimme.get("datei", stimme["id"])
         single = tmp_dir / f"{datei}.musicxml"
         extrahiere_stimme(stueck_dir / "quelle.musicxml", stimme["id"], s["titel"], name, single)
-        seiten = renderiere_seiten(single, format_name, eine_seite=not mehrere_seiten)
+        seiten = renderiere_seiten(single, format_name)
         single.unlink()
         part_pdf = out_dir / f"{datei}.pdf"
         svg_seiten_zu_pdf(seiten, part_pdf, format_name)
@@ -264,7 +217,6 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--format", default="a5-quer", choices=sorted(FORMATE))
     parser.add_argument("--dpi", type=int, default=200, help="Auflösung der PNG-Ausgabe in dpi (Standard: 200)")
-    parser.add_argument("--mehrere-seiten", action="store_true", help="Stück über mehrere Seiten verteilen (Standard: alles auf eine Seite)")
     parser.add_argument("slug", nargs="*", help="nur diese Stücke bauen (Standard: alle)")
     args = parser.parse_args()
 
@@ -278,7 +230,7 @@ def main() -> int:
         parser.error("keine Stücke gefunden")
 
     for stueck_dir in stuecke:
-        for pdf in baue_stueck(stueck_dir, args.format, args.dpi, args.mehrere_seiten):
+        for pdf in baue_stueck(stueck_dir, args.format, args.dpi):
             print(f"erbaut: {pdf.relative_to(REPO)}")
     return 0
 
