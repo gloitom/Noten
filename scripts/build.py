@@ -2,7 +2,7 @@
 """Baut Marschbuch-Noten (PDF + PNG, A5 quer) aus MusicXML-Quellen.
 
 Aufruf:
-    python scripts/build.py [--format a5-quer|a4-hoch|a4-quer|317.5x148] [--dpi 200] [slug ...]
+    python scripts/build.py [--format a5-quer|a4-hoch|a4-quer|230x190.9] [--dpi 200] [slug ...]
 
 Ohne slug werden alle Stücke unter noten/ gebaut. Pro Stimme entsteht
 einerseits ein reiner Stimm-PDF-Output, andererseits ein Booklet mit
@@ -35,9 +35,9 @@ FORMATE = {
     "a5-quer": (210.0, 148.0),  # Marschbuchformat
     "a4-hoch": (210.0, 297.0),
     "a4-quer": (297.0, 210.0),
-    # Ein-Blatt-Breite: in 0,5-mm-Schritten gesucht, bis das Stück auf
-    # eine Seite passt (ab 317,0 mm sind es noch zwei)
-    "317.5x148": (317.5, 148.0),
+    # Ein-Blatt-Format mit Seitenverhältnis 0,83 (Höhe/Breite, quer):
+    # Breite in 0,5-mm-Schritten gesucht (229,5 mm -> noch zwei Seiten)
+    "230x190.9": (230.0, 190.9),
 }
 
 
